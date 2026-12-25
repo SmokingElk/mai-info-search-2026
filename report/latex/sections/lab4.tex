@@ -1,0 +1,91 @@
+\labheading{4}{Стемминг}
+
+Добавить в создаваемую поисковую систему стемминг --- приведение словоформ к
+общей основе (в простейшем случае это поиск без учёта словоформ). Измерить,
+насколько стемминг сжимает словарь корпуса, и разобрать примеры, на которых
+стемминг склеивает или, наоборот, не склеивает словоформы.
+
+\section{Описание}
+
+\subsection*{Алгоритм}
+Для приведения словоформ к общей основе реализован классический
+\textbf{стеммер Портера} (английский): последовательность суффиксных правил
+(шаги 1a--5b), управляемых \emph{мерой} $m$ --- числом согласантных
+последовательностей в основе вида $[C](VC)^m[V]$. Стеммер применяется к
+токенам из латинских букв; токены с цифрами и не-латинские (кириллица,
+корейский) пропускаются как есть. Режимы: \texttt{-{}-stem} --- статистика по
+корпусу, \texttt{-{}-stem-demo} --- демонстрация на примерах.
+
+\subsection*{Результаты}
+Результат по корпусу: словарь сжался с 45~280 до 40~270 терминов
+($-11{,}1\%$), 3506 групп словоформ склеились в один стем. Примеры удачных
+склеек (из реального прогона):
+
+\begin{tabular}{|l|l|}
+\hline
+Стем & Словоформы из корпуса \\ \hline
+\texttt{love} & \texttt{love}, \texttt{loves}, \texttt{loving},
+\texttt{loved}, \texttt{lovely} \\ \hline
+\texttt{like} & \texttt{like}, \texttt{likes}, \texttt{liking},
+\texttt{liked}, \texttt{likely}, \texttt{likeness} \\ \hline
+\texttt{know} & \texttt{know}, \texttt{knows}, \texttt{knowing} \\ \hline
+\texttt{danc} & \texttt{dance}, \texttt{danced}, \texttt{dances},
+\texttt{dancing} \\ \hline
+\texttt{be} & \texttt{be}, \texttt{being}, \texttt{beings} \\ \hline
+\end{tabular}
+
+Видны и типичные ошибки стемминга (пересклемминг и недосклемминг):
+
+\begin{itemize}
+    \item \texttt{lovely} $\to$ \texttt{love} и \texttt{likely} $\to$
+    \texttt{like} --- разные по смыслу слова склеились с глаголом
+    (пересклемминг);
+    \item \texttt{cry} $\to$ \texttt{cry}, но \texttt{cried} $\to$
+    \texttt{cri}: в \texttt{cry} буква \texttt{y} считается гласной, и правило
+    $y \to i$ не срабатывает --- формы одного слова не склеились
+    (недосклемминг);
+    \item нерегулярные формы не обрабатываются вовсе:
+    \texttt{fly}/\texttt{flew}/\texttt{flown}, \texttt{better}/\texttt{best}/
+    \texttt{good} остаются разными стемами;
+    \item \texttt{university} $\to$ \texttt{universiti}, а \texttt{universe}
+    $\to$ \texttt{univers}: в учебниках пару \texttt{university}/
+    \texttt{universe} обычно приводят как пример пересклемминга (оба слова
+    $\to$ \texttt{univers}), но реальный алгоритм Портера их не склеивает ---
+    это пример того, что поведение стеммера нужно проверять на своих данных,
+    а не по памяти о примерах из литературы.
+\end{itemize}
+
+\section{Исходный код}
+
+Стеммер Портера: первый шаг (суффиксы множественного числа и
+\texttt{-ed}/\texttt{-ing}) --- остальное по той же схеме, правила применяются
+только при достаточной \emph{мере} основы \texttt{m()}:
+
+\begin{lstlisting}[language=C++]
+void step1ab() {
+    if (b[k] == 's') {
+        if (ends("sses")) k -= 2;          // caresses -> caress
+        else if (ends("ies")) setto("i");  // ponies   -> poni
+        else if (b[k - 1] != 's') k--;     // cats     -> cat
+    }
+    if (ends("eed")) { if (m() > 0) k--; } // agreed  -> agree
+    else if ((ends("ed") || ends("ing")) && vowelInStem()) {
+        k = j;                             // plastered -> plaster
+        if (ends("at")) setto("ate");      // conflated -> conflate
+        else if (ends("bl")) setto("ble"); // troubled  -> trouble
+        else if (ends("iz")) setto("ize"); // sized     -> size
+        else if (doubleC(k) && b[k] != 'l' && b[k] != 's'
+                               && b[k] != 'z') k--;   // hopping -> hop
+        else if (m() == 1 && cvc(k)) setto("e");      // filing  -> file
+    }
+}
+\end{lstlisting}
+
+\section{Выводы}
+
+Стемминг сжимает словарь на 11\% (45~280 $\to$ 40~270 терминов, 3506 групп
+словоформ склеились) и объединяет большинство регулярных словоформ, но вносит
+шум (\texttt{likely} $\ne$ \texttt{like}) и пропускает нерегулярные формы.
+Поведение стеммера нужно проверять на своём корпусе, а не по примерам из
+литературы. Точнее работал бы стеммер со словарём исключений или
+лемматизатор (по заданию --- опционально).

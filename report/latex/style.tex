@@ -1,0 +1,52 @@
+% Оформление кафедры из MAI-IR/report_pattern. Расширения ниже нужны для сводного отчёта.
+\usepackage{cmap}
+\PassOptionsToPackage{unicode,hidelinks,bookmarksopen,bookmarksopenlevel=0}{hyperref}
+\usepackage{styles/log-style}
+\usepackage{booktabs,caption,tabularx}
+\hypersetup{pdftitle={Информационный поиск. Лабораторные работы № 1--5, 7 и 8},
+  pdfauthor={А. М. Голев},pdflang={ru}}
+\lstset{xleftmargin=1.6em,numbersep=7pt,numberstyle=\scriptsize,
+  escapechar=,keepspaces=true}
+\captionsetup{font=small,hypcap=false}
+\setlength{\emergencystretch}{1.5em}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% В каждом отчёте нумерация разделов начинается с описания.
+\newcommand{\currentlab}{0}
+\renewcommand{\theHsection}{lab.\currentlab.\arabic{section}}
+\newcommand{\labheading}[2]{%
+  \clearpage
+  \renewcommand{\currentlab}{#1}%
+  \setcounter{section}{0}%
+  \pdfbookmark[0]{ЛР #1. #2}{work.#1}%
+  \CWHeader{Лабораторная работа \textnumero\,#1\\[2pt]\enquote{#2}}%
+  \label{lab:#1}%
+}
+\newcommand{\labentry}[2]{%
+  #1 & \hyperref[lab:#1]{#2} & \pageref{lab:#1} & & & \\[3pt]\hline
+}
+\newcommand{\reportheading}[1]{%
+  \clearpage
+  \pdfbookmark[0]{#1}{conclusion}%
+  \CWHeader{#1}%
+}
+
+\newenvironment{reporttable}[2]{%
+  \par\addvspace{\medskipamount}\noindent
+  \begin{minipage}{\linewidth}
+  \captionof{table}{#1}\label{#2}%
+  \centering
+}{%
+  \end{minipage}\par\addvspace{\medskipamount}
+}
+\newenvironment{reportfigure}[2]{%
+  \par\addvspace{\medskipamount}\noindent
+  \begin{minipage}{\linewidth}
+  \centering
+  \def\figuretitle{#1}\def\figurekey{#2}%
+}{%
+  \captionof{figure}{\figuretitle}\label{\figurekey}%
+  \end{minipage}\par\addvspace{\medskipamount}
+}
+
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
